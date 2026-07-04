@@ -10,6 +10,11 @@ export function registerTokenGetter(fn: () => Promise<string | null>) {
   getTokenFn = fn;
 }
 
+export async function getClerkToken(): Promise<string> {
+  const token = await getTokenFn?.();
+  return token ?? "";
+}
+
 apiClient.interceptors.request.use(async (config) => {
   if (getTokenFn) {
     const token = await getTokenFn();

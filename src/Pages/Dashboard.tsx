@@ -63,12 +63,12 @@ export default function Dashboard() {
           {boards.map((board) => (
             <Card key={board.id} variant="outlined">
               <CardContent>
-                <Typography variant="subtitle1">{board.title}</Typography>
+                <Typography variant="subtitle1" onClick={() => navigate(`/board/${board?.id}`)}>{board.title}</Typography>
               </CardContent>
             </Card>
           ))}
           {boards.length === 0 && (
-            <Typography color="text.secondary">No boards yet — create your first one.</Typography>
+            <Typography color="text.secondary" >No boards yet — create your first one.</Typography>
           )}
         </Stack>
       </Box>

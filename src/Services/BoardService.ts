@@ -5,6 +5,6 @@ const baseUrl = "/api/boards";
 
 export const BoardService = {
   createBoard: (data: CreateBoardRequest) => apiClient.post<Board>(baseUrl, data),
-  getBoard:(boardId: string) => apiClient.get(`${baseUrl}/${boardId}`),
+  getBoard:(boardId: string) => apiClient.get<Board>(`${baseUrl}/${boardId}`),
   getBoards: () => apiClient.get<Board[]>(baseUrl),
 };
