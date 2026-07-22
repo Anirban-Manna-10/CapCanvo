@@ -1,20 +1,25 @@
 import { useEffect, useRef, useCallback } from "react";
 import * as signalR from "@microsoft/signalr";
 import { getClerkToken } from "../lib/apiClient";
-
-interface Stroke {
-  id: string;
-  points: number[];
-  stroke: string;
-  strokeWidth: number;
-}
+import type { BoardElement } from "../types/canvas.types";
 
 interface UseCanvasHubOptions {
   boardId: string;
-  onStrokeReceived: (stroke: Stroke) => void;
+  onElementAdded: (el: BoardElement) => void;
+  onElementUpdated: (el: BoardElement) => void;
+  onElementDeleted: (id: string) => void;
+  onActiveUsers?: (users: string[]) => void;
+  onCursorMoved?: (connectionId: string, x: number, y: number) => void;
 }
 
-export function useCanvasHub({ boardId, onStrokeReceived }: UseCanvasHubOptions) {
+export function useCanvasHub({
+  boardId,
+  onElementAdded,
+  onElementUpdated,
+  onElementDeleted,
+  onActiveUsers,
+  onCursorMoved,
+}: UseCanvasHubOptions) {
   const connectionRef = useRef<signalR.HubConnection | null>(null);
 
   useEffect(() => {
@@ -22,18 +27,19 @@ export function useCanvasHub({ boardId, onStrokeReceived }: UseCanvasHubOptions)
 
     const connection = new signalR.HubConnectionBuilder()
       .withUrl("http://localhost:5138/hubs/canvas", {
-        accessTokenFactory: () => {
-          return getClerkToken();
-        },
+        accessTokenFactory: () => getClerkToken(),
       })
       .withAutomaticReconnect()
       .configureLogging(signalR.LogLevel.Warning)
       .build();
 
-    // when another user sends a stroke, this fires
-    connection.on("ReceiveStroke", (stroke: Stroke) => {
-      onStrokeReceived(stroke);
-    });
+    // --- Match actual Hub broadcast event names exactly ---
+    connection.on("ElementAdded", onElementAdded);
+    connection.on("ElementUpdated", onElementUpdated);
+    connection.on("ElementDeleted", onElementDeleted);
+
+    if (onActiveUsers) connection.on("ActiveUsers", onActiveUsers);
+    if (onCursorMoved) connection.on("CursorMoved", onCursorMoved);
 
     connection
       .start()
@@ -52,11 +58,34 @@ export function useCanvasHub({ boardId, onStrokeReceived }: UseCanvasHubOptions)
     };
   }, [boardId]);
 
-  const sendStroke = useCallback((stroke: Stroke) => {
-    if (connectionRef.current?.state === signalR.HubConnectionState.Connected) {
-      connectionRef.current.invoke("SendStroke", boardId, stroke);
-    }
-  }, [boardId]);
+  // --- Match actual Hub method names exactly ---
+  const sendAddElement = useCallback(
+    (element: BoardElement) => {
+      connectionRef.current?.invoke("AddElement", boardId, element);
+    },
+    [boardId]
+  );
 
-  return { sendStroke };
+  const sendUpdateElement = useCallback(
+    (element: BoardElement) => {
+      connectionRef.current?.invoke("UpdateElement", boardId, element);
+    },
+    [boardId]
+  );
+
+  const sendDeleteElement = useCallback(
+    (elementId: string) => {
+      connectionRef.current?.invoke("DeleteElement", boardId, elementId);
+    },
+    [boardId]
+  );
+
+  const sendCursorMove = useCallback(
+    (x: number, y: number) => {
+      connectionRef.current?.invoke("MoveCursor", boardId, x, y);
+    },
+    [boardId]
+  );
+
+  return { sendAddElement, sendUpdateElement, sendDeleteElement, sendCursorMove };
 }

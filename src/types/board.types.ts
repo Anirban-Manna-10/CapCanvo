@@ -1,4 +1,5 @@
-// src/types/board.types.ts
+import type { BoardElement } from "./canvas.types";
+
 export interface Board {
   id: string;
   title: string;
@@ -7,6 +8,7 @@ export interface Board {
   shareToken: string;
   createdAt: string;
   updatedAt: string;
+  elements: BoardElement[];
 }
 
 export interface CreateBoardRequest {

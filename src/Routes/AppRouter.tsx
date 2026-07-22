@@ -1,13 +1,26 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Suspense, lazy } from "react";
 import { useAuth } from "@clerk/clerk-react";
-import Landing from "../Pages/Landing";
-import Dashboard from "../Pages/Dashboard";
-import Board from "../Pages/Board";
+import { BoardProvider } from "../contexts/BoardContext";
+
+// --- Lazy-loaded pages ---
+const Landing = lazy(() => import("../Pages/Landing"));
+const Dashboard = lazy(() => import("../Pages/Dashboard"));
+const Board = lazy(() => import("../Pages/Board"));
+
+// --- Simple fallback shown while a chunk is downloading ---
+function PageLoader() {
+  return (
+    <div className="flex h-screen w-screen items-center justify-center">
+      <span className="text-sm text-muted-foreground">Loading...</span>
+    </div>
+  );
+}
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isSignedIn, isLoaded } = useAuth();
-  console.log("ProtectedRoute: isSignedIn =", isSignedIn, ", isLoaded =", isLoaded);
-  if (!isLoaded) return <div>Loading...</div>;
+
+  if (!isLoaded) return <PageLoader />;
   if (!isSignedIn) return <Navigate to="/" replace />;
 
   return <>{children}</>;
@@ -16,25 +29,31 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 export default function AppRouter() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/board/:boardId"
-          element={
-            <ProtectedRoute>
-              <Board />
-            </ProtectedRoute>
-          }
-        />
-      </Routes>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/board/:boardId"
+            element={
+              <ProtectedRoute>
+                <BoardProvider>
+                  <Board />
+                </BoardProvider>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }
